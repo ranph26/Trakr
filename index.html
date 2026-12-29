@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRAKR | Tu teléfono en el bolsillo. La ruta en tu manubrio.</title>
+    <meta name="description" content="Trakr One: navegación paso a paso, velocímetro y estado de tu moto o bici en una pantalla circular AMOLED para tu manubrio.">
+    <meta name="theme-color" content="#000000">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Chakra Petch"', 'sans-serif'],
+                        sans: ['"Barlow"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        trakr: {
+                            black: '#000000',
+                            surface: '#0a0a0b',
+                            card: '#161618',
+                            cardDark: '#121214',
+                            card2: '#212124',
+                            line: '#2a2a2e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --theme-color: #EF2B2D;
+            --theme-glow: rgba(239, 43, 45, 0.35);
+        }
+        html, body {
+            background-color: #000000;
+            color: #F4F4F5;
+            font-family: 'Barlow', system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+        .tabular { font-variant-numeric: tabular-nums; }
+        .eyebrow {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: #71717A;
+        }
+        .chamfer { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+        .chamfer-lg { clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); }
+
+        .hero-glow { background: radial-gradient(ellipse 70% 55% at 50% 45%, #3d0c10 0%, #1a0709 45%, transparent 80%), #000000; }
+        .cta-glow { background: radial-gradient(ellipse 65% 60% at 50% 50%, #3d0c10 0%, #160507 50%, transparent 85%), #0a0a0b; }
+
+        .grain-overlay {
+            position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: 0.045;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+        .hud-grid {
+            background-image:
+                linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+        }
+
+        /* ============ DISPOSITIVO TRAKR ONE (render realista) ============ */
+        .device-wrap { position: relative; }
+        .device-wrap::after { /* sombra de contacto */
+            content: ''; position: absolute; left: 12%; right: 12%; bottom: -34px; height: 40px;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, transparent 70%);
+            filter: blur(6px); z-index: -1;
+        }
+        .device-glow {
+            position: absolute; inset: -12%; border-radius: 9999px; z-index: -1;
+            background: radial-gradient(circle, var(--theme-glow) 0%, transparent 62%);
+            filter: blur(30px); opacity: .75; transition: background .5s ease;
+        }
+        /* Aro exterior moleteado (aluminio) */
+        .bezel-knurl {
+            border-radius: 9999px; padding: 13px;
+            background:
+                radial-gradient(circle at 30% 22%, rgba(255,255,255,0.22), transparent 45%),
+                repeating-conic-gradient(from 0deg, #3a3a41 0deg 1.2deg, #1b1b1f 1.2deg 2.4deg);
+            box-shadow:
+                0 40px 80px -25px rgba(0,0,0,1),
+                0 0 0 1px rgba(255,255,255,0.06),
+                inset 0 1px 1px rgba(255,255,255,0.35),
+                inset 0 -2px 4px rgba(0,0,0,0.9);
+        }
+        /* Chaflán pulido */
+        .bezel-polish {
+            border-radius: 9999px; padding: 5px;
+            background: conic-gradient(from 210deg, #6b6b74, #1c1c20 18%, #8a8a94 34%, #26262b 52%, #5b5b63 70%, #18181b 86%, #6b6b74);
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.6);
+        }
+        /* Marco negro del cristal */
+        .bezel-glass {
+            border-radius: 9999px; padding: 9px; background: #030303;
+            box-shadow: inset 0 0 12px rgba(0,0,0,1), inset 0 0 0 1px rgba(255,255,255,0.04);
+        }
+        .screen {
+            position: relative; border-radius: 9999px; overflow: hidden; background: #000;
+            width: 300px; height: 300px;
+        }
+        @media (min-width: 640px) { .screen { width: 360px; height: 360px; } }
+        /* Reflejo del cristal */
+        .glass-glare {
+            position: absolute; inset: 0; border-radius: 9999px; pointer-events: none; z-index: 40;
+            background:
+                linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.04) 28%, transparent 42%),
+                radial-gradient(circle at 50% 50%, transparent 62%, rgba(0,0,0,0.55) 100%);
+        }
+
+        /* Mapa en perspectiva 3D (vista de navegación) */
+        .map-tilt {
+            position: absolute; left: -35%; right: -35%; top: -70%; bottom: -12%;
+            transform: perspective(520px) rotateX(46deg);
+            transform-origin: 50% 82%;
+        }
+        .map-fade-top {
+            position: absolute; inset: 0; pointer-events: none; z-index: 5;
+            background: linear-gradient(to bottom, #000 0%, rgba(0,0,0,0.92) 22%, rgba(0,0,0,0.35) 40%, transparent 52%),
+                        linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 26%);
+        }
+        @keyframes routeFlow { to { stroke-dashoffset: -60; } }
+        .route-flow { animation: routeFlow 1.6s linear infinite; }
+        @keyframes puckPulse {
+            0% { r: 16; opacity: .55; }
+            100% { r: 34; opacity: 0; }
+        }
+        .puck-pulse { animation: puckPulse 1.8s ease-out infinite; }
+
+        .led-seg { transform: skewX(-18deg); border-radius: 1.5px; }
+
+        .tactical-card {
+            background-color: #121214; border: 1px solid #2a2a2e;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .tactical-card:hover { border-color: rgba(239, 43, 45, 0.55); box-shadow: 0 0 24px -8px rgba(239, 43, 45, 0.28); }
+
+        @keyframes pulseArc {
+            0%, 100% { filter: drop-shadow(0 0 3px var(--theme-color)); }
+            50% { filter: drop-shadow(0 0 9px var(--theme-color)); }
+        }
+        .active-arc { animation: pulseArc 2.6s ease-in-out infinite; }
+
+        /* Toast */
+        #toast { transition: opacity .3s ease, transform .3s ease; }
+
+        ::-webkit-scrollbar { width: 7px; }
+        ::-webkit-scrollbar-track { background: #000000; }
+        ::-webkit-scrollbar-thumb { background: #2a2a2e; border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: #EF2B2D; }
+    </style>
+</head>
+<body class="antialiased selection:bg-[#EF2B2D] selection:text-white">
+
+    <div class="grain-overlay" aria-hidden="true"></div>
+
+    <!-- ============ NAVBAR ============ -->
+    <header id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-transparent">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <a href="#" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 shrink-0 transition-transform duration-300 group-hover:scale-105">
+                        <svg viewBox="0 0 120 120" class="w-full h-full trakr-logo" aria-label="Logo Trakr"></svg>
+                    </div>
+                    <div class="flex flex-col leading-none">
+                        <span class="font-display font-bold text-2xl tracking-[0.14em] text-white uppercase">TRAKR</span>
+                        <span class="font-display text-[9px] tracking-[0.26em] text-zinc-500 uppercase mt-0.5">INSTRUMENTS</span>
+                    </div>
+                </a>
+
+                <nav class="hidden md:flex items-center gap-8">
+                    <a href="#trakr-one" class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors">Trakr One</a>
+                    <a href="#temas" class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors">Temas</a>
+                    <a href="#app" class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors">App</a>
+                    <a href="#diseno" class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors">Diseño</a>
+                </nav>
+
+                <div class="flex items-center gap-3">
+                    <button onclick="openPresaveModal()" class="hidden sm:inline-flex items-center gap-2 bg-[#EF2B2D] hover:bg-[#ff3b3d] text-white font-display font-bold text-xs uppercase tracking-[0.16em] px-5 py-3 chamfer transition-all active:scale-95 shadow-lg shadow-[#EF2B2D]/25">
+                        Pre-reservar
+                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    </button>
+                    <button id="mobile-menu-btn" class="md:hidden p-2.5 text-zinc-300 hover:text-white border border-trakr-line bg-trakr-cardDark" aria-label="Abrir menú">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="hidden md:hidden bg-[#0a0a0b]/95 backdrop-blur-xl border-b border-trakr-line">
+            <div class="px-4 py-5 space-y-3">
+                <a href="#trakr-one" class="mobile-link block py-2 font-display text-sm uppercase tracking-[0.18em] text-zinc-300 hover:text-white">Trakr One</a>
+                <a href="#temas" class="mobile-link block py-2 font-display text-sm uppercase tracking-[0.18em] text-zinc-300 hover:text-white">Temas</a>
+                <a href="#app" class="mobile-link block py-2 font-display text-sm uppercase tracking-[0.18em] text-zinc-300 hover:text-white">App</a>
+                <a href="#diseno" class="mobile-link block py-2 font-display text-sm uppercase tracking-[0.18em] text-zinc-300 hover:text-white">Diseño</a>
+                <button onclick="openPresaveModal()" class="w-full mt-2 bg-[#EF2B2D] text-white font-display font-bold text-xs uppercase tracking-[0.18em] py-3.5 chamfer">
+                    Pre-reservar Trakr One
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============ HERO ============ -->
+    <section id="trakr-one" class="relative pt-28 pb-24 lg:pt-36 lg:pb-32 hero-glow hud-grid border-b border-trakr-line overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-8 items-center">
+
+                <div class="lg:col-span-6 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2.5 px-3 py-1.5 border border-[#EF2B2D]/35 bg-[#EF2B2D]/10 mb-6">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#EF2B2D] animate-pulse"></span>
+                        <span class="eyebrow !text-zinc-200">ECOSISTEMA TÁCTICO DE NAVEGACIÓN</span>
+                    </div>
+
+                    <h1 class="font-display font-bold text-4xl sm:text-5xl lg:text-[3.5rem] xl:text-[4rem] uppercase tracking-[0.04em] leading-[1.03] text-white mb-6">
+                        Tu teléfono en el bolsillo.
+                        <span class="block text-[#EF2B2D] mt-1">La ruta en tu manubrio.</span>
+                    </h1>
+
+                    <p class="text-base sm:text-lg text-zinc-400 max-w-xl mx-auto lg:mx-0 leading-relaxed mb-8">
+                        Trakr One protege tu smartphone de vibraciones, sol, lluvia y robos mientras te muestra la navegación paso a paso, tu velocidad, alertas de límite y el estado real de tu moto en una pantalla circular de alto contraste.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                        <button onclick="openPresaveModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-[#EF2B2D] hover:bg-[#ff3b3d] text-white font-display font-bold text-sm uppercase tracking-[0.16em] px-8 py-4 chamfer transition-all active:scale-95 shadow-xl shadow-[#EF2B2D]/25">
+                            Pre-reservar Trakr One
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                        <a href="#descarga" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-transparent hover:bg-white/5 border border-trakr-line hover:border-zinc-500 text-zinc-200 font-display font-semibold text-sm uppercase tracking-[0.16em] px-8 py-4 chamfer transition-all">
+                            <i data-lucide="smartphone" class="w-4 h-4 text-[#EF2B2D]"></i>
+                            Descargar App
+                        </a>
+                    </div>
+
+                    <div class="mt-10 pt-7 border-t border-trakr-line/80 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0">
+                        <div>
+                            <p class="font-display font-bold text-xl sm:text-2xl text-white tabular">1.75"</p>
+                            <p class="eyebrow !text-[9px] mt-0.5">PANTALLA AMOLED</p>
+                        </div>
+                        <div>
+                            <p class="font-display font-bold text-xl sm:text-2xl text-white tabular">700</p>
+                            <p class="eyebrow !text-[9px] mt-0.5">NITS DE BRILLO</p>
+                        </div>
+                        <div>
+                            <p class="font-display font-bold text-xl sm:text-2xl text-white">IP65</p>
+                            <p class="eyebrow !text-[9px] mt-0.5">LLUVIA Y POLVO</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dispositivo Trakr One -->
+                <div class="lg:col-span-6 flex flex-col items-center">
+                    <div class="device-wrap">
+                        <div class="device-glow"></div>
+                        <div class="bezel-knurl">
+                            <div class="bezel-polish">
+                                <div class="bezel-glass">
+                                    <div class="screen select-none">
+
+                                        <!-- MODO 1: NAVEGACIÓN -->
+                                        <div id="screen-nav" class="screen-mode absolute inset-0 transition-opacity duration-500 opacity-100">
+                                            <div class="map-tilt">
+                                                <svg id="nav-map" viewBox="0 0 600 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"></svg>
+                                            </div>
+                                            <div class="map-fade-top"></div>
+
+                                            <!-- Arco de progreso -->
+                                            <svg viewBox="0 0 360 360" class="absolute inset-0 w-full h-full pointer-events-none z-20">
+                                                <circle cx="180" cy="180" r="174" fill="none" stroke="#141417" stroke-width="4"/>
+                                                <circle cx="180" cy="180" r="174" fill="none" style="stroke: var(--theme-color);" stroke-width="4"
+                                                        stroke-dasharray="1093" stroke-dashoffset="400" stroke-linecap="round" transform="rotate(-90 180 180)" class="active-arc"/>
+                                            </svg>
+
+                                            <!-- HUD superior -->
+                                            <div class="absolute top-0 left-0 right-0 z-10 flex flex-col items-center pt-8 sm:pt-10 px-10 text-center">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center" style="background: var(--theme-color);">
+                                                        <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                                                            <path d="M6.5 20.5v-7a4.5 4.5 0 014.5-4.5h8"/><path d="M15 4.9L19.2 9 15 13.1"/>
+                                                        </svg>
+                                                    </div>
+                                                    <div class="text-left">
+                                                        <div class="font-display font-bold text-[2.4rem] sm:text-5xl text-white leading-none tabular tracking-tight">350<span class="text-lg sm:text-xl text-zinc-400 ml-1">m</span></div>
+                                                    </div>
+                                                </div>
+                                                <p class="font-sans text-[13px] sm:text-sm font-semibold text-zinc-200 mt-1.5 truncate max-w-[220px]">Av. Estrella Sadhalá</p>
+                                            </div>
+
+                                            <!-- HUD inferior -->
+                                            <div class="absolute bottom-10 sm:bottom-12 left-0 right-0 z-10 flex items-end justify-between px-12 sm:px-14">
+                                                <div class="text-center">
+                                                    <div class="font-display font-bold text-4xl sm:text-[2.8rem] text-white leading-none tabular">58</div>
+                                                    <div class="font-display text-[9px] tracking-[0.2em] text-zinc-400 uppercase mt-0.5">KM/H</div>
+                                                </div>
+                                                <div class="flex flex-col items-center gap-1.5">
+                                                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border-[3.5px] border-[#EF2B2D] flex items-center justify-center shadow-lg">
+                                                        <span class="font-display font-bold text-base text-black leading-none tabular">60</span>
+                                                    </div>
+                                                    <div class="font-display font-semibold text-[10px] text-zinc-300 tabular tracking-[0.08em]">14:32</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- MODO 2: ESTADO DEL VEHÍCULO -->
+                                        <div id="screen-status" class="screen-mode absolute inset-0 transition-opacity duration-500 opacity-0 pointer-events-none flex flex-col items-center justify-center px-8 text-center bg-black">
+                                            <span class="eyebrow !text-[10px] mb-2">ODÓMETRO TOTAL</span>
+                                            <div class="flex items-center gap-1 mb-6">
+                                                <span class="w-7 h-9 sm:w-8 sm:h-10 bg-[#141417] border border-zinc-800 rounded flex items-center justify-center font-display font-bold text-xl sm:text-2xl text-white tabular">0</span>
+                                                <span class="w-7 h-9 sm:w-8 sm:h-10 bg-[#141417] border border-zinc-800 rounded flex items-center justify-center font-display font-bold text-xl sm:text-2xl text-white tabular">2</span>
+                                                <span class="w-7 h-9 sm:w-8 sm:h-10 bg-[#141417] border border-zinc-800 rounded flex items-center justify-center font-display font-bold text-xl sm:text-2xl text-white tabular">4</span>
+                                                <span class="w-7 h-9 sm:w-8 sm:h-10 bg-[#141417] border border-zinc-800 rounded flex items-center justify-center font-display font-bold text-xl sm:text-2xl text-white tabular">8</span>
+                                                <span class="w-7 h-9 sm:w-8 sm:h-10 bg-[#141417] border border-zinc-800 rounded flex items-center justify-center font-display font-bold text-xl sm:text-2xl text-white tabular">1</span>
+                                                <span class="w-7 h-9 sm:w-8 sm:h-10 border rounded flex items-center justify-center font-display font-bold text-xl sm:text-2xl text-white tabular" style="background-color: var(--theme-color); border-color: var(--theme-color);">5</span>
+                                            </div>
+                                            <div class="w-full max-w-[235px] space-y-4">
+                                                <div>
+                                                    <div class="flex items-center justify-between mb-1.5">
+                                                        <span class="font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300">ACEITE</span>
+                                                        <span class="font-display text-[9px] font-bold uppercase tracking-[0.15em] px-1.5 py-0.5 bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30">ÓPTIMO</span>
+                                                    </div>
+                                                    <div id="led-aceite" class="grid gap-[2.5px] h-3.5"></div>
+                                                </div>
+                                                <div>
+                                                    <div class="flex items-center justify-between mb-1.5">
+                                                        <span class="font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300">CADENA</span>
+                                                        <span class="font-display text-[9px] font-bold uppercase tracking-[0.15em] px-1.5 py-0.5 bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">ATENCIÓN</span>
+                                                    </div>
+                                                    <div id="led-cadena" class="grid gap-[2.5px] h-3.5"></div>
+                                                </div>
+                                                <div>
+                                                    <div class="flex items-center justify-between mb-1.5">
+                                                        <span class="font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300">SERVICIO</span>
+                                                        <span class="font-display text-[9px] font-bold uppercase tracking-[0.15em] px-1.5 py-0.5 bg-[#EF2B2D]/15 text-[#FF5A4D] border border-[#EF2B2D]/30">URGENTE</span>
+                                                    </div>
+                                                    <div id="led-servicio" class="grid gap-[2.5px] h-3.5"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- MODO 3: VELOCÍMETRO -->
+                                        <div id="screen-speed" class="screen-mode absolute inset-0 transition-opacity duration-500 opacity-0 pointer-events-none flex flex-col items-center justify-center bg-black">
+                                            <svg viewBox="0 0 360 360" class="w-full h-full absolute inset-0" id="speed-gauge">
+                                                <circle cx="180" cy="180" r="144" fill="none" stroke="#18181b" stroke-width="16"
+                                                        stroke-dasharray="603 905" transform="rotate(150 180 180)"/>
+                                                <circle cx="180" cy="180" r="144" fill="none" style="stroke: var(--theme-color);" stroke-width="16"
+                                                        stroke-dasharray="395 905" transform="rotate(150 180 180)" class="active-arc"/>
+                                                <g id="speed-ticks"></g>
+                                            </svg>
+                                            <div class="relative z-10 text-center mt-2">
+                                                <span class="eyebrow !text-[10px]">VELOCIDAD</span>
+                                                <div class="font-display font-bold text-7xl sm:text-8xl text-white leading-none tabular tracking-tight my-1">84</div>
+                                                <div class="font-display text-sm font-semibold tracking-[0.28em] text-zinc-400 uppercase">KM / H</div>
+                                                <div class="mt-5 inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800">
+                                                    <span class="font-display text-xs font-bold tracking-[0.14em]" style="color: var(--theme-color);">SPORT</span>
+                                                    <span class="w-px h-3 bg-zinc-700"></span>
+                                                    <span class="font-display text-xs font-bold text-white tabular">LÍM 80</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="glass-glare"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-12 inline-flex items-center p-1.5 bg-[#121214] border border-trakr-line chamfer">
+                        <button onclick="switchScreen('nav', this)" class="mode-btn px-4 py-2 font-display text-[11px] font-bold uppercase tracking-[0.14em] bg-[#EF2B2D] text-white transition-all chamfer">Navegación</button>
+                        <button onclick="switchScreen('status', this)" class="mode-btn px-4 py-2 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400 hover:text-white transition-all">Estado</button>
+                        <button onclick="switchScreen('speed', this)" class="mode-btn px-4 py-2 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400 hover:text-white transition-all">Velocímetro</button>
+                    </div>
+                    <p class="eyebrow !text-[9px] mt-3">TOCA PARA CAMBIAR DE PANTALLA</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ PROBLEMA VS SOLUCIÓN ============ -->
+    <section class="py-24 bg-[#0a0a0b] border-b border-trakr-line">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-14 text-center lg:text-left">
+                <p class="eyebrow mb-3">POR QUÉ TRAKR ONE</p>
+                <h2 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl uppercase tracking-[0.04em] text-white">
+                    El manubrio no es lugar <span class="text-[#EF2B2D]">para tu teléfono</span>
+                </h2>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-[#121214] border border-[#2a2a2e] p-8 sm:p-10 chamfer-lg">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-zinc-900 border border-zinc-800 flex items-center justify-center text-[#FF5A4D]">
+                            <i data-lucide="alert-triangle" class="w-5 h-5" stroke-width="1.75"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-xl uppercase tracking-[0.1em] text-zinc-300">Riesgo en el manubrio</h3>
+                    </div>
+                    <ul class="space-y-4 text-zinc-400">
+                        <li class="flex items-start gap-3"><i data-lucide="x" class="w-5 h-5 text-[#FF5A4D] shrink-0 mt-0.5"></i><span><strong class="text-zinc-200">Cámara dañada:</strong> las vibraciones del motor arruinan el estabilizador de la cámara de tu smartphone.</span></li>
+                        <li class="flex items-start gap-3"><i data-lucide="x" class="w-5 h-5 text-[#FF5A4D] shrink-0 mt-0.5"></i><span><strong class="text-zinc-200">Sobrecalentamiento y lluvia:</strong> el sol directo apaga la pantalla justo cuando más necesitas ver el giro.</span></li>
+                        <li class="flex items-start gap-3"><i data-lucide="x" class="w-5 h-5 text-[#FF5A4D] shrink-0 mt-0.5"></i><span><strong class="text-zinc-200">Exposición al robo:</strong> un teléfono de alto valor a la vista en cada semáforo.</span></li>
+                    </ul>
+                </div>
+                <div class="bg-[#161618] border border-[#EF2B2D]/45 p-8 sm:p-10 chamfer-lg shadow-[0_0_50px_-20px_rgba(239,43,45,0.3)]">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-[#EF2B2D]/15 border border-[#EF2B2D]/40 flex items-center justify-center text-[#EF2B2D]">
+                            <i data-lucide="shield-check" class="w-5 h-5" stroke-width="1.75"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-xl uppercase tracking-[0.1em] text-white">Ventaja Trakr One</h3>
+                    </div>
+                    <ul class="space-y-4 text-zinc-300">
+                        <li class="flex items-start gap-3"><i data-lucide="check" class="w-5 h-5 text-[#34D399] shrink-0 mt-0.5"></i><span><strong class="text-white">Teléfono seguro en tu bolsillo:</strong> protegido de robos, caídas, agua y vibraciones.</span></li>
+                        <li class="flex items-start gap-3"><i data-lucide="check" class="w-5 h-5 text-[#34D399] shrink-0 mt-0.5"></i><span><strong class="text-white">Lectura de un vistazo:</strong> pantalla circular de alto brillo diseñada para no distraerte.</span></li>
+                        <li class="flex items-start gap-3"><i data-lucide="check" class="w-5 h-5 text-[#34D399] shrink-0 mt-0.5"></i><span><strong class="text-white">Hecho para la intemperie:</strong> cuerpo metálico sellado que soporta sol tropical, lluvia y uso diario.</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ TEMAS ============ -->
+    <section id="temas" class="py-24 bg-black border-b border-trakr-line hud-grid">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
+                <div>
+                    <p class="eyebrow mb-3">PERSONALIZA TU TABLERO</p>
+                    <h2 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl uppercase tracking-[0.04em] text-white">6 Temas Oficiales</h2>
+                </div>
+                <p class="text-zinc-400 max-w-md text-sm sm:text-base">
+                    Elige un tema y mira cómo cambia al instante tu Trakr One. <a href="#trakr-one" class="text-white underline decoration-[#EF2B2D] underline-offset-4">Ver pantalla</a>
+                </p>
+            </div>
+            <div id="theme-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+    </section>
+
+    <!-- ============ APP ============ -->
+    <section id="app" class="py-24 bg-[#0a0a0b] border-b border-trakr-line">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-14 text-center lg:text-left">
+                <p class="eyebrow mb-3">TRAKR APP · ANDROID &amp; IOS</p>
+                <h2 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl uppercase tracking-[0.04em] text-white">
+                    Trakr App: <span class="text-[#EF2B2D]">el cerebro</span> de tu ruta
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 tactical-card p-8 chamfer-lg">
+                    <div class="w-11 h-11 bg-[#EF2B2D]/10 border border-[#EF2B2D]/30 flex items-center justify-center text-[#EF2B2D] mb-5"><i data-lucide="map" class="w-5 h-5" stroke-width="1.75"></i></div>
+                    <h3 class="font-display font-bold text-xl uppercase tracking-[0.08em] text-white mb-2">Navegación Inteligente</h3>
+                    <p class="text-zinc-400 text-sm sm:text-base leading-relaxed max-w-2xl mb-5">
+                        Accesos rápidos a Casa, Trabajo y Gasolinera. Añade paradas en el camino, evita autopistas o peajes y sigue navegando sin señal con los mapas guardados.
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="font-display text-[10px] uppercase tracking-[0.16em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">Casa / Trabajo</span>
+                        <span class="font-display text-[10px] uppercase tracking-[0.16em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">Paradas</span>
+                        <span class="font-display text-[10px] uppercase tracking-[0.16em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">Sin peajes</span>
+                        <span class="font-display text-[10px] uppercase tracking-[0.16em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">Mapas sin señal</span>
+                    </div>
+                </div>
+
+                <!-- Bitácora -->
+                <div class="lg:row-span-3 tactical-card p-8 chamfer-lg flex flex-col justify-between">
+                    <div>
+                        <div class="w-11 h-11 bg-[#EF2B2D]/10 border border-[#EF2B2D]/30 flex items-center justify-center text-[#EF2B2D] mb-5"><i data-lucide="share-2" class="w-5 h-5" stroke-width="1.75"></i></div>
+                        <h3 class="font-display font-bold text-xl uppercase tracking-[0.08em] text-white mb-2">Bitácora y Rodadas para Compartir</h3>
+                        <p class="text-zinc-400 text-sm leading-relaxed mb-6">
+                            Cada viaje queda guardado con su trazo, distancia y velocidad máxima y promedio. Crea en segundos una tarjeta lista para tus historias de Instagram, TikTok o WhatsApp.
+                        </p>
+                    </div>
+                    <div class="w-full flex-1 min-h-[420px] rounded-xl bg-gradient-to-b from-[#16161a] to-black border border-trakr-line p-5 flex flex-col justify-between relative overflow-hidden shadow-2xl">
+                        <div class="flex items-center justify-between">
+                            <span class="font-display text-xs font-bold tracking-[0.2em] text-white">TRAKR</span>
+                            <span class="font-display text-[10px] text-zinc-500">DOM · 28 DIC</span>
+                        </div>
+                        <svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMid meet" class="w-full flex-1 min-h-0 my-3">
+                            <path d="M 15 105 C 25 80, 10 60, 45 55 S 85 45, 70 15" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="7" stroke-linecap="round"/>
+                            <path d="M 15 105 C 25 80, 10 60, 45 55 S 85 45, 70 15" fill="none" stroke="#EF2B2D" stroke-width="3.5" stroke-linecap="round"/>
+                            <circle cx="15" cy="105" r="3" fill="#FFFFFF"/>
+                            <circle cx="70" cy="15" r="3.5" fill="#EF2B2D" stroke="#fff" stroke-width="1"/>
+                        </svg>
+                        <div class="grid grid-cols-2 gap-3 border-t border-zinc-800 pt-3">
+                            <div><p class="font-display text-[10px] text-zinc-500 uppercase tracking-[0.14em]">Distancia</p><p class="font-display text-xl font-bold text-white tabular">142 km</p></div>
+                            <div><p class="font-display text-[10px] text-zinc-500 uppercase tracking-[0.14em]">V. Máx</p><p class="font-display text-xl font-bold text-[#EF2B2D] tabular">138</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tactical-card p-8 chamfer-lg">
+                    <div class="w-11 h-11 bg-[#EF2B2D]/10 border border-[#EF2B2D]/30 flex items-center justify-center text-[#EF2B2D] mb-5"><i data-lucide="send" class="w-5 h-5" stroke-width="1.75"></i></div>
+                    <h3 class="font-display font-bold text-xl uppercase tracking-[0.08em] text-white mb-2">"Compartir con Trakr"</h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed">Envía una ubicación desde WhatsApp, Google Maps o Waze y arranca la ruta en tu manubrio con 1 toque.</p>
+                </div>
+
+                <div class="tactical-card p-8 chamfer-lg">
+                    <div class="w-11 h-11 bg-[#EF2B2D]/10 border border-[#EF2B2D]/30 flex items-center justify-center text-[#EF2B2D] mb-5"><i data-lucide="headphones" class="w-5 h-5" stroke-width="1.75"></i></div>
+                    <h3 class="font-display font-bold text-xl uppercase tracking-[0.08em] text-white mb-2">Guía por Voz en Español</h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed">Indicaciones claras para el intercomunicador del casco, con modo Día/Noche automático.</p>
+                </div>
+
+                <div class="lg:col-span-2 tactical-card p-8 chamfer-lg">
+                    <div class="w-11 h-11 bg-[#EF2B2D]/10 border border-[#EF2B2D]/30 flex items-center justify-center text-[#EF2B2D] mb-5"><i data-lucide="wrench" class="w-5 h-5" stroke-width="1.75"></i></div>
+                    <h3 class="font-display font-bold text-xl uppercase tracking-[0.08em] text-white mb-2">Garaje y Mantenimiento Real</h3>
+                    <p class="text-zinc-400 text-sm sm:text-base leading-relaxed mb-5">
+                        Registra tu moto o bici y Trakr te avisa cuándo toca cambiar aceite, lubricar la cadena o llevarla a servicio, según los kilómetros que realmente rodaste.
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="font-display text-[10px] uppercase tracking-[0.14em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">Deportiva</span>
+                        <span class="font-display text-[10px] uppercase tracking-[0.14em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">Naked</span>
+                        <span class="font-display text-[10px] uppercase tracking-[0.14em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">Adventure</span>
+                        <span class="font-display text-[10px] uppercase tracking-[0.14em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">Scooter</span>
+                        <span class="font-display text-[10px] uppercase tracking-[0.14em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">Cafe Racer</span>
+                        <span class="font-display text-[10px] uppercase tracking-[0.14em] px-3 py-1 bg-[#212124] border border-trakr-line text-zinc-300">MTB / Ruta</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ DISEÑO (sin componentes internos) ============ -->
+    <section id="diseno" class="py-24 bg-black border-b border-trakr-line hud-grid">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-14 text-center lg:text-left">
+                <p class="eyebrow mb-3">CONSTRUIDO PARA RODAR</p>
+                <h2 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl uppercase tracking-[0.04em] text-white">
+                    Diseñado para <span class="text-[#EF2B2D]">la carretera</span>
+                </h2>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div class="tactical-card p-7 chamfer-lg">
+                    <i data-lucide="sun" class="w-6 h-6 text-[#EF2B2D] mb-4" stroke-width="1.75"></i>
+                    <h3 class="font-display font-bold text-lg uppercase tracking-[0.08em] text-white mb-1.5">Pantalla de alto brillo</h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed">AMOLED circular táctil, legible bajo el sol del mediodía y suave por la noche.</p>
+                </div>
+                <div class="tactical-card p-7 chamfer-lg">
+                    <i data-lucide="cloud-rain" class="w-6 h-6 text-[#EF2B2D] mb-4" stroke-width="1.75"></i>
+                    <h3 class="font-display font-bold text-lg uppercase tracking-[0.08em] text-white mb-1.5">Resistente a la lluvia</h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed">Cuerpo metálico sellado contra agua y polvo, pensado para el uso diario.</p>
+                </div>
+                <div class="tactical-card p-7 chamfer-lg">
+                    <i data-lucide="bluetooth" class="w-6 h-6 text-[#EF2B2D] mb-4" stroke-width="1.75"></i>
+                    <h3 class="font-display font-bold text-lg uppercase tracking-[0.08em] text-white mb-1.5">Conexión inalámbrica</h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed">Se enlaza con tu teléfono sin cables y con bajo consumo de batería.</p>
+                </div>
+                <div class="tactical-card p-7 chamfer-lg">
+                    <i data-lucide="refresh-cw" class="w-6 h-6 text-[#EF2B2D] mb-4" stroke-width="1.75"></i>
+                    <h3 class="font-display font-bold text-lg uppercase tracking-[0.08em] text-white mb-1.5">Mejora con el tiempo</h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed">Nuevas funciones y temas llegan directo desde la app, sin cables.</p>
+                </div>
+                <div class="tactical-card p-7 chamfer-lg">
+                    <i data-lucide="magnet" class="w-6 h-6 text-[#EF2B2D] mb-4" stroke-width="1.75"></i>
+                    <h3 class="font-display font-bold text-lg uppercase tracking-[0.08em] text-white mb-1.5">Carga magnética</h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed">Acércalo al cable y se conecta solo. Batería recargable integrada.</p>
+                </div>
+                <div class="tactical-card p-7 chamfer-lg">
+                    <i data-lucide="rotate-cw" class="w-6 h-6 text-[#EF2B2D] mb-4" stroke-width="1.75"></i>
+                    <h3 class="font-display font-bold text-lg uppercase tracking-[0.08em] text-white mb-1.5">Montaje en segundos</h3>
+                    <p class="text-zinc-400 text-sm leading-relaxed">Sistema de cuarto de vuelta: lo pones y lo quitas en un giro, en moto o bici.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ CTA FINAL ============ -->
+    <section id="descarga" class="py-28 cta-glow border-b border-trakr-line relative overflow-hidden">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center relative z-10">
+            <p class="eyebrow mb-4 !text-zinc-300">PRIMER LOTE 2027</p>
+            <h2 class="font-display font-bold text-4xl sm:text-5xl lg:text-6xl uppercase tracking-[0.04em] text-white leading-[1.06] mb-6">
+                Lleva tu moto al <span class="text-[#EF2B2D]">siguiente nivel</span>
+            </h2>
+            <p class="text-zinc-400 text-base sm:text-lg max-w-2xl mx-auto mb-12">
+                Pre-reserva tu Trakr One del primer lote o descarga la app para empezar a registrar tus rutas hoy mismo.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+                <!-- 1. Pre-reserva -->
+                <button onclick="openPresaveModal()" class="group flex flex-col justify-start bg-[#EF2B2D] hover:bg-[#ff3b3d] text-white p-6 chamfer-lg transition-all active:scale-[0.98] shadow-2xl shadow-[#EF2B2D]/30 text-left">
+                    <div class="flex items-center justify-between mb-5">
+                        <i data-lucide="bookmark-check" class="w-6 h-6"></i>
+                        <span class="font-display text-[9px] font-bold uppercase tracking-[0.18em] px-2 py-1 bg-black/20">Trakr One</span>
+                    </div>
+                    <p class="font-display font-bold text-lg uppercase tracking-[0.1em] leading-tight">Pre-reservar</p>
+                    <p class="text-sm text-white/80 mt-1">Asegura tu unidad del primer lote. Sin pago hoy.</p>
+                    <span class="mt-4 inline-flex items-center gap-1.5 font-display text-[11px] font-bold uppercase tracking-[0.16em]">Reservar mi lugar <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-1"></i></span>
+                </button>
+
+                <!-- 2. APK Android -->
+                <a href="downloads/Trakr.apk" download="Trakr.apk" onclick="onApkDownload()" class="group bg-[#161618] hover:bg-[#1d1d20] border border-trakr-line hover:border-[#EF2B2D]/60 text-white p-6 chamfer-lg transition-all block">
+                    <div class="flex items-center justify-between mb-5">
+                        <i data-lucide="download" class="w-6 h-6 text-[#EF2B2D]"></i>
+                        <span class="font-display text-[9px] font-bold uppercase tracking-[0.18em] px-2 py-1 bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30">Disponible</span>
+                    </div>
+                    <p class="font-display font-bold text-lg uppercase tracking-[0.1em] leading-tight">Android</p>
+                    <p class="text-sm text-zinc-400 mt-1">Descarga directa del instalador APK (6.5 MB).</p>
+                    <span class="mt-4 inline-flex items-center gap-1.5 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-200">Descargar APK <i data-lucide="arrow-down" class="w-4 h-4 transition-transform group-hover:translate-y-0.5"></i></span>
+                </a>
+
+                <!-- 3. iOS Coming Soon -->
+                <button onclick="showToast('Trakr para iOS llegará pronto. Pre-reserva y te avisamos primero.')" aria-disabled="true" class="relative flex flex-col justify-start bg-[#0f0f11] border border-dashed border-zinc-700 text-zinc-400 p-6 chamfer-lg cursor-not-allowed text-left overflow-hidden">
+                    <div class="flex items-center justify-between mb-5">
+                        <i data-lucide="smartphone" class="w-6 h-6 text-zinc-500"></i>
+                        <span class="font-display text-[9px] font-bold uppercase tracking-[0.18em] px-2 py-1 bg-zinc-800 text-zinc-300 border border-zinc-700">Coming Soon</span>
+                    </div>
+                    <p class="font-display font-bold text-lg uppercase tracking-[0.1em] leading-tight text-zinc-300">iOS</p>
+                    <p class="text-sm text-zinc-500 mt-1">App Store. Muy pronto.</p>
+                    <span class="mt-4 inline-flex items-center gap-1.5 font-display text-[11px] font-bold uppercase tracking-[0.16em] text-zinc-500">Próximamente <i data-lucide="clock" class="w-4 h-4"></i></span>
+                </button>
+            </div>
+            <p class="text-xs text-zinc-600 mt-6">Para instalar el APK, permite "instalar apps de origen desconocido" en tu Android cuando te lo pida.</p>
+        </div>
+    </section>
+
+    <!-- ============ FOOTER ============ -->
+    <footer class="bg-black py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="flex items-center gap-3">
+                    <svg viewBox="0 0 120 120" class="w-8 h-8 trakr-logo"></svg>
+                    <span class="font-display font-bold text-lg tracking-[0.18em] text-white uppercase">TRAKR</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-6 font-display text-[11px] uppercase tracking-[0.18em] text-zinc-500">
+                    <a href="#trakr-one" class="hover:text-white transition-colors">Trakr One</a>
+                    <a href="#app" class="hover:text-white transition-colors">App</a>
+                    <a href="#diseno" class="hover:text-white transition-colors">Diseño</a>
+                    <a href="#" class="hover:text-white transition-colors">Soporte</a>
+                    <a href="#" class="hover:text-white transition-colors">Legal</a>
+                </div>
+                <p class="text-xs text-zinc-600">© 2027 Trakr Instruments. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ============ MODAL PRE-RESERVA ============ -->
+    <div id="presave-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="bg-[#121214] border border-trakr-line w-full max-w-md p-7 sm:p-8 chamfer-lg relative shadow-2xl">
+            <button onclick="closePresaveModal()" class="absolute top-5 right-5 text-zinc-500 hover:text-white p-1 transition-colors" aria-label="Cerrar">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div id="presave-form-view">
+                <p class="eyebrow !text-[#EF2B2D] mb-2">PRIMER LOTE · SIN PAGO HOY</p>
+                <h3 class="font-display font-bold text-2xl uppercase tracking-[0.06em] text-white mb-1">Pre-reservar Trakr One</h3>
+                <p class="text-sm text-zinc-400 mb-6">Guarda tu lugar y te avisaremos primero cuando abra la venta.</p>
+                <form id="presave-form" class="space-y-4">
+                    <div>
+                        <label class="eyebrow !text-[10px] block mb-1.5" for="f-name">Nombre</label>
+                        <input id="f-name" name="nombre" type="text" required placeholder="Ej. Alejandro Torres" class="w-full bg-black border border-trakr-line focus:border-[#EF2B2D] px-4 py-3 text-sm text-white outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="eyebrow !text-[10px] block mb-1.5" for="f-email">Correo electrónico</label>
+                        <input id="f-email" name="email" type="email" required placeholder="piloto@correo.com" class="w-full bg-black border border-trakr-line focus:border-[#EF2B2D] px-4 py-3 text-sm text-white outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="eyebrow !text-[10px] block mb-1.5" for="f-phone">WhatsApp (opcional)</label>
+                        <input id="f-phone" name="whatsapp" type="tel" placeholder="+1 809 000 0000" class="w-full bg-black border border-trakr-line focus:border-[#EF2B2D] px-4 py-3 text-sm text-white outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="eyebrow !text-[10px] block mb-1.5" for="f-vehicle">Tu moto o bici (opcional)</label>
+                        <input id="f-vehicle" name="vehiculo" type="text" placeholder="Ej. Yamaha MT-07 / MTB" class="w-full bg-black border border-trakr-line focus:border-[#EF2B2D] px-4 py-3 text-sm text-white outline-none transition-colors">
+                    </div>
+                    <input type="hidden" name="tema" id="f-theme" value="Trakr Clásico">
+                    <p id="presave-error" class="hidden text-xs text-[#FF5A4D]"></p>
+                    <button id="presave-submit" type="submit" class="w-full mt-2 bg-[#EF2B2D] hover:bg-[#ff3b3d] text-white font-display font-bold text-xs uppercase tracking-[0.18em] py-4 chamfer transition-all active:scale-95">
+                        Confirmar pre-reserva
+                    </button>
+                </form>
+            </div>
+            <div id="presave-success-view" class="hidden text-center py-6">
+                <div class="w-14 h-14 mx-auto mb-5 bg-[#10B981]/15 border border-[#10B981]/40 text-[#34D399] flex items-center justify-center rounded-full">
+                    <i data-lucide="check" class="w-8 h-8"></i>
+                </div>
+                <h3 class="font-display font-bold text-2xl uppercase tracking-[0.06em] text-white mb-2">¡Lugar reservado!</h3>
+                <p class="text-sm text-zinc-400 mb-6">Estás en la lista del primer lote de <strong class="text-white">Trakr One</strong>. Te escribiremos cuando abra la venta.</p>
+                <button onclick="closePresaveModal()" class="w-full bg-[#212124] hover:bg-zinc-700 text-white font-display font-semibold text-xs uppercase tracking-[0.18em] py-3.5 chamfer transition-colors">Volver</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] opacity-0 translate-y-4 pointer-events-none">
+        <div class="bg-[#161618] border border-trakr-line px-5 py-3.5 chamfer flex items-center gap-3 shadow-2xl">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#EF2B2D]"></span>
+            <span id="toast-text" class="text-sm text-zinc-200"></span>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           CONFIGURACIÓN
+           PRESAVE_ENDPOINT: URL donde se envían las pre-reservas (POST JSON).
+           Ej.: un formulario de Formspree ("https://formspree.io/f/xxxx"),
+           Google Apps Script, Supabase, etc. Si se deja vacío, se guardan
+           solo en este navegador (localStorage) para pruebas.
+           ========================================================= */
+        const PRESAVE_ENDPOINT = '';
+
+        const SVGNS = 'http://www.w3.org/2000/svg';
+        function el(tag, attrs, parent) {
+            const n = document.createElementNS(SVGNS, tag);
+            for (const k in attrs) n.setAttribute(k, attrs[k]);
+            if (parent) parent.appendChild(n);
+            return n;
+        }
+
+        /* ---------- Logo oficial ---------- */
+        document.querySelectorAll('.trakr-logo').forEach(svg => {
+            el('circle', { cx: 60, cy: 60, r: 56, fill: '#0A0A0B', stroke: '#4A4A52', 'stroke-width': 5 }, svg);
+            for (let i = 0; i < 24; i++) {
+                const major = i % 6 === 0, mid = i % 3 === 0;
+                const len = major ? 13 : mid ? 10 : 6;
+                el('line', {
+                    x1: 60, y1: 11, x2: 60, y2: 11 + len,
+                    stroke: '#fff', 'stroke-width': major ? 3.6 : mid ? 2.6 : 1.6,
+                    transform: `rotate(${i * 15} 60 60)`
+                }, svg);
+            }
+            el('polygon', { points: '60,29 36,81 60,70', fill: '#EF2B2D' }, svg);
+            el('polygon', { points: '60,29 84,81 60,70', fill: '#B81D1F' }, svg);
+        });
+
+        /* ---------- Mapa de navegación (estilo nocturno real) ---------- */
+        function buildNavMap() {
+            const svg = document.getElementById('nav-map');
+            let seed = 7;
+            const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+
+            el('rect', { x: -50, y: -50, width: 700, height: 800, fill: '#0c0d10' }, svg);
+
+            // Río
+            el('path', { d: 'M -40 140 C 80 110, 140 30, 260 20 S 460 -10, 640 40', fill: 'none', stroke: '#0b1622', 'stroke-width': 46 }, svg);
+
+            // Calles: x verticales / y horizontales con anchos distintos
+            const vx = [-10, 95, 190, 300, 410, 500, 610];
+            const hy = [95, 200, 330, 440, 560, 680];
+            const wv = { 300: 24 }, wh = { 330: 20 };
+            const vw = x => wv[x] || 11, hw = y => wh[y] || 11;
+
+            // Manzanas con lotes de edificios
+            for (let i = 0; i < vx.length - 1; i++) {
+                for (let j = 0; j < hy.length - 1; j++) {
+                    const x0 = vx[i] + vw(vx[i]) / 2 + 3, x1 = vx[i + 1] - vw(vx[i + 1]) / 2 - 3;
+                    const y0 = hy[j] + hw(hy[j]) / 2 + 3, y1 = hy[j + 1] - hw(hy[j + 1]) / 2 - 3;
+                    const w = x1 - x0, h = y1 - y0;
+                    if (i === 4 && j === 2) { // parque
+                        el('rect', { x: x0, y: y0, width: w, height: h, rx: 6, fill: '#0e1a13' }, svg);
+                        for (let t = 0; t < 14; t++) el('circle', { cx: x0 + 8 + rnd() * (w - 16), cy: y0 + 8 + rnd() * (h - 16), r: 3 + rnd() * 3, fill: '#13251a' }, svg);
+                        continue;
+                    }
+                    el('rect', { x: x0, y: y0, width: w, height: h, rx: 3, fill: '#15171c' }, svg);
+                    // lotes
+                    const cols = 2 + Math.floor(rnd() * 2), rows = 2;
+                    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+                        const lw = w / cols, lh = h / rows;
+                        const shade = 24 + Math.floor(rnd() * 10);
+                        el('rect', {
+                            x: x0 + c * lw + 3, y: y0 + r * lh + 3, width: lw - 6, height: lh - 6, rx: 2,
+                            fill: `rgb(${shade},${shade + 1},${shade + 5})`
+                        }, svg);
+                    }
+                }
+            }
+
+            // Avenida diagonal
+            el('path', { d: 'M -40 640 L 640 160', stroke: '#23262d', 'stroke-width': 16, fill: 'none' }, svg);
+
+            // Calles (relleno)
+            vx.forEach(x => el('line', { x1: x, y1: -50, x2: x, y2: 750, stroke: x === 300 ? '#2b2f37' : '#1f2228', 'stroke-width': vw(x) }, svg));
+            hy.forEach(y => el('line', { x1: -50, y1: y, x2: 650, y2: y, stroke: y === 330 ? '#2b2f37' : '#1f2228', 'stroke-width': hw(y) }, svg));
+            // línea central de las avenidas
+            el('line', { x1: 300, y1: -50, x2: 300, y2: 750, stroke: '#3a3e47', 'stroke-width': 1, 'stroke-dasharray': '10 10' }, svg);
+
+            // Etiquetas
+            const label = (txt, x, y, rot) => {
+                const t = el('text', { x, y, fill: '#5b606c', 'font-size': 11, 'font-family': 'Barlow, sans-serif', 'font-weight': 600, 'letter-spacing': '0.5', 'text-anchor': 'middle', transform: rot ? `rotate(${rot} ${x} ${y})` : '' }, svg);
+                t.textContent = txt;
+            };
+            label('Av. Estrella Sadhalá', 470, 318);
+            label('C/ del Sol', 190 - 9, 520, -90);
+            label('Av. 27 de Febrero', 120, 188);
+            label('Río Yaque', 250, 50);
+
+            // Ruta: sombra, borde, color tema y flujo
+            const d = 'M 300 760 L 300 352 Q 300 330 322 330 L 660 330';
+            el('path', { d, fill: 'none', stroke: '#000', 'stroke-opacity': .55, 'stroke-width': 26, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+            el('path', { d, fill: 'none', style: 'stroke: var(--theme-color)', 'stroke-width': 15, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+            el('path', { d, fill: 'none', stroke: 'rgba(255,255,255,0.55)', 'stroke-width': 3, 'stroke-dasharray': '6 24', 'stroke-linecap': 'round', class: 'route-flow' }, svg);
+
+            // Punto de maniobra
+            el('circle', { cx: 300, cy: 330, r: 9, fill: '#fff', stroke: '#000', 'stroke-width': 3 }, svg);
+
+            // Puntero del piloto
+            const g = el('g', { transform: 'translate(300 505)' }, svg);
+            el('circle', { r: 16, style: 'fill: var(--theme-color)', class: 'puck-pulse' }, g);
+            el('circle', { r: 20, fill: '#fff' }, g);
+            el('circle', { r: 17, style: 'fill: var(--theme-color)' }, g);
+            el('polygon', { points: '0,-11 9,9 0,4 -9,9', fill: '#fff' }, g);
+        }
+        buildNavMap();
+
+        /* ---------- Marcas del velocímetro ---------- */
+        (function () {
+            const g = document.getElementById('speed-ticks');
+            for (let i = 0; i <= 24; i++) {
+                const a = (150 + i * 10) * Math.PI / 180;
+                const major = i % 4 === 0;
+                const r1 = 124, r2 = major ? 112 : 117;
+                el('line', {
+                    x1: 180 + r1 * Math.cos(a), y1: 180 + r1 * Math.sin(a),
+                    x2: 180 + r2 * Math.cos(a), y2: 180 + r2 * Math.sin(a),
+                    stroke: major ? '#a1a1aa' : '#3f3f46', 'stroke-width': major ? 2 : 1.2
+                }, g);
+            }
+        })();
+
+        /* ---------- Barras LED ---------- */
+        function renderLedBar(id, active, color) {
+            const c = document.getElementById(id);
+            c.style.gridTemplateColumns = 'repeat(20, minmax(0, 1fr))';
+            c.innerHTML = '';
+            for (let i = 0; i < 20; i++) {
+                const s = document.createElement('div');
+                s.className = 'led-seg h-full';
+                s.style.backgroundColor = i < active ? color : '#1f1f24';
+                if (i < active) s.style.boxShadow = `0 0 6px ${color}66`;
+                c.appendChild(s);
+            }
+        }
+        renderLedBar('led-aceite', 16, '#10B981');
+        renderLedBar('led-cadena', 11, '#F59E0B');
+        renderLedBar('led-servicio', 4, '#EF2B2D');
+
+        /* ---------- Modos de pantalla ---------- */
+        function switchScreen(mode, btn) {
+            document.querySelectorAll('.screen-mode').forEach(s => {
+                s.classList.add('opacity-0', 'pointer-events-none');
+                s.classList.remove('opacity-100');
+            });
+            const t = document.getElementById(`screen-${mode}`);
+            t.classList.remove('opacity-0', 'pointer-events-none');
+            t.classList.add('opacity-100');
+            document.querySelectorAll('.mode-btn').forEach(b => {
+                b.className = 'mode-btn px-4 py-2 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400 hover:text-white transition-all';
+            });
+            btn.className = 'mode-btn px-4 py-2 font-display text-[11px] font-bold uppercase tracking-[0.14em] bg-[#EF2B2D] text-white transition-all chamfer';
+        }
+
+        /* ---------- Temas ---------- */
+        const THEMES = [
+            { name: 'Trakr Clásico', desc: 'El rojo oficial de alto contraste', hex: '#EF2B2D', glow: 'rgba(239,43,45,0.35)', badge: ['Gratis', '#34D399'] },
+            { name: 'Hielo Cyan', desc: 'Estilo tablero digital eléctrico', hex: '#00E5FF', glow: 'rgba(0,229,255,0.32)', badge: ['Popular', '#00E5FF'] },
+            { name: 'Café Racer Ámbar', desc: 'Reloj clásico para motos retro', hex: '#FFB000', glow: 'rgba(255,176,0,0.32)' },
+            { name: 'Verde Pista', desc: 'Máxima visibilidad bajo el sol', hex: '#22FF55', glow: 'rgba(34,255,85,0.28)' },
+            { name: 'Rally Dakar', desc: 'Para rutas trail y enduro', hex: '#FF6B00', glow: 'rgba(255,107,0,0.32)' },
+            { name: 'Noche Stealth', desc: 'Minimalista para rodar de noche', hex: '#B366FF', glow: 'rgba(179,102,255,0.32)', badge: ['Premium', '#B366FF'] },
+        ];
+        const grid = document.getElementById('theme-grid');
+        THEMES.forEach((t, i) => {
+            const b = document.createElement('button');
+            b.className = 'theme-card text-left tactical-card p-6 chamfer flex items-center justify-between gap-3';
+            b.innerHTML = `
+                <div class="flex items-center gap-4 min-w-0">
+                    <span class="w-11 h-11 shrink-0 rounded-full border-2 border-zinc-700 bg-black flex items-center justify-center">
+                        <span class="w-5 h-5 rounded-full" style="background:${t.hex};box-shadow:0 0 12px ${t.hex}"></span>
+                    </span>
+                    <div class="min-w-0">
+                        <h3 class="font-display font-bold text-base uppercase tracking-[0.08em] text-white">${t.name}</h3>
+                        <p class="text-[13px] text-zinc-500 truncate">${t.desc}</p>
+                    </div>
+                </div>
+                ${t.badge ? `<span class="shrink-0 font-display text-[9px] font-bold uppercase tracking-[0.16em] px-2.5 py-1" style="color:${t.badge[1]};background:${t.badge[1]}22;border:1px solid ${t.badge[1]}55">${t.badge[0]}</span>` : ''}`;
+            b.addEventListener('click', () => setTheme(i, b, true));
+            grid.appendChild(b);
+            if (i === 0) setTheme(0, b, false);
+        });
+        function setTheme(i, card, scroll) {
+            const t = THEMES[i];
+            document.documentElement.style.setProperty('--theme-color', t.hex);
+            document.documentElement.style.setProperty('--theme-glow', t.glow);
+            document.getElementById('f-theme').value = t.name;
+            document.querySelectorAll('.theme-card').forEach(c => { c.style.borderColor = '#2a2a2e'; c.style.boxShadow = 'none'; });
+            card.style.borderColor = t.hex;
+            card.style.boxShadow = `0 0 24px -8px ${t.glow}`;
+        }
+
+        /* ---------- Navbar ---------- */
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            const on = window.scrollY > 30;
+            navbar.classList.toggle('bg-black/85', on);
+            navbar.classList.toggle('backdrop-blur-md', on);
+            navbar.classList.toggle('border-trakr-line', on);
+            navbar.classList.toggle('border-transparent', !on);
+        });
+        const mobileBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-link').forEach(l => l.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+        /* ---------- Toast ---------- */
+        let toastTimer;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            t.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('opacity-0', 'translate-y-4'), 3200);
+        }
+        function onApkDownload() {
+            showToast('Descargando Trakr.apk…');
+        }
+
+        /* ---------- Pre-reserva ---------- */
+        const modal = document.getElementById('presave-modal');
+        const formView = document.getElementById('presave-form-view');
+        const successView = document.getElementById('presave-success-view');
+        function openPresaveModal() {
+            formView.classList.remove('hidden');
+            successView.classList.add('hidden');
+            document.getElementById('presave-error').classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            mobileMenu.classList.add('hidden');
+            setTimeout(() => document.getElementById('f-name').focus(), 50);
+        }
+        function closePresaveModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        modal.addEventListener('click', e => { if (e.target === modal) closePresaveModal(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closePresaveModal(); });
+
+        document.getElementById('presave-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const form = e.target;
+            const btn = document.getElementById('presave-submit');
+            const err = document.getElementById('presave-error');
+            const data = Object.fromEntries(new FormData(form).entries());
+            data.fecha = new Date().toISOString();
+            btn.disabled = true;
+            btn.textContent = 'Enviando…';
+            try {
+                if (PRESAVE_ENDPOINT) {
+                    const res = await fetch(PRESAVE_ENDPOINT, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify(data),
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                } else {
+                    const list = JSON.parse(localStorage.getItem('trakr.presaves') || '[]');
+                    list.push(data);
+                    localStorage.setItem('trakr.presaves', JSON.stringify(list));
+                }
+                form.reset();
+                formView.classList.add('hidden');
+                successView.classList.remove('hidden');
+            } catch (ex) {
+                err.textContent = 'No pudimos registrar tu pre-reserva. Revisa tu conexión e inténtalo de nuevo.';
+                err.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Confirmar pre-reserva';
+            }
+        });
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
