@@ -380,6 +380,10 @@
                         <button onclick="switchScreen('speed', this)" class="mode-btn px-4 py-2 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400 hover:text-white transition-all">Velocímetro</button>
                     </div>
                     <p class="eyebrow !text-[9px] mt-3">TOCA PARA CAMBIAR DE PANTALLA</p>
+                    <div class="mt-5 flex flex-col items-center gap-2.5">
+                        <div id="hero-theme-swatches" role="group" aria-label="Seleccionar color de tema" class="inline-flex items-center gap-3 px-4 py-2.5 bg-[#121214]/90 border border-trakr-line chamfer"></div>
+                        <p class="eyebrow !text-[9px]">TEMA: <span id="active-theme-name" class="text-zinc-300">TRAKR CLÁSICO</span></p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -434,7 +438,7 @@
                     <h2 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl uppercase tracking-[0.04em] text-white">6 Temas Oficiales</h2>
                 </div>
                 <p class="text-zinc-400 max-w-md text-sm sm:text-base">
-                    Elige un tema y mira cómo cambia al instante tu Trakr One. <a href="#trakr-one" class="text-white underline decoration-[#EF2B2D] underline-offset-4">Ver pantalla</a>
+                    Seis paletas de alto contraste para adaptar tu Trakr One a tu moto. <a href="#trakr-one" class="text-white underline decoration-[#EF2B2D] underline-offset-4">Probar en el simulador</a>
                 </p>
             </div>
             <div id="theme-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
@@ -859,11 +863,23 @@
             { name: 'Rally Dakar', desc: 'Para rutas trail y enduro', hex: '#FF6B00', glow: 'rgba(255,107,0,0.32)' },
             { name: 'Noche Stealth', desc: 'Minimalista para rodar de noche', hex: '#B366FF', glow: 'rgba(179,102,255,0.32)', badge: ['Premium', '#B366FF'] },
         ];
+        const swatchRow = document.getElementById('hero-theme-swatches');
+        const activeThemeName = document.getElementById('active-theme-name');
         const grid = document.getElementById('theme-grid');
         THEMES.forEach((t, i) => {
-            const b = document.createElement('button');
-            b.className = 'theme-card text-left tactical-card p-6 chamfer flex items-center justify-between gap-3';
-            b.innerHTML = `
+            const s = document.createElement('button');
+            s.type = 'button';
+            s.className = 'theme-swatch w-8 h-8 rounded-full border-2 border-zinc-800 bg-black flex items-center justify-center transition-all duration-200 hover:scale-110 focus:outline-none';
+            s.title = t.name;
+            s.setAttribute('aria-label', t.name);
+            s.setAttribute('aria-pressed', 'false');
+            s.innerHTML = `<span class="w-4 h-4 rounded-full block" style="background:${t.hex};box-shadow:0 0 8px ${t.hex}99"></span>`;
+            s.addEventListener('click', () => setTheme(i));
+            swatchRow.appendChild(s);
+
+            const card = document.createElement('article');
+            card.className = 'tactical-card p-6 chamfer flex items-center justify-between gap-3';
+            card.innerHTML = `
                 <div class="flex items-center gap-4 min-w-0">
                     <span class="w-11 h-11 shrink-0 rounded-full border-2 border-zinc-700 bg-black flex items-center justify-center">
                         <span class="w-5 h-5 rounded-full" style="background:${t.hex};box-shadow:0 0 12px ${t.hex}"></span>
@@ -874,19 +890,23 @@
                     </div>
                 </div>
                 ${t.badge ? `<span class="shrink-0 font-display text-[9px] font-bold uppercase tracking-[0.16em] px-2.5 py-1" style="color:${t.badge[1]};background:${t.badge[1]}22;border:1px solid ${t.badge[1]}55">${t.badge[0]}</span>` : ''}`;
-            b.addEventListener('click', () => setTheme(i, b, true));
-            grid.appendChild(b);
-            if (i === 0) setTheme(0, b, false);
+            grid.appendChild(card);
         });
-        function setTheme(i, card, scroll) {
+        function setTheme(i) {
             const t = THEMES[i];
             document.documentElement.style.setProperty('--theme-color', t.hex);
             document.documentElement.style.setProperty('--theme-glow', t.glow);
             document.getElementById('f-theme').value = t.name;
-            document.querySelectorAll('.theme-card').forEach(c => { c.style.borderColor = '#2a2a2e'; c.style.boxShadow = 'none'; });
-            card.style.borderColor = t.hex;
-            card.style.boxShadow = `0 0 24px -8px ${t.glow}`;
+            if (activeThemeName) activeThemeName.textContent = t.name.toUpperCase();
+            document.querySelectorAll('.theme-swatch').forEach((s, idx) => {
+                const active = idx === i;
+                s.style.borderColor = active ? t.hex : '#27272a';
+                s.style.boxShadow = active ? `0 0 14px ${t.glow}` : 'none';
+                s.style.transform = active ? 'scale(1.12)' : 'scale(1)';
+                s.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
         }
+        setTheme(0);
 
         /* ---------- Navbar ---------- */
         const navbar = document.getElementById('navbar');
