@@ -180,7 +180,6 @@
 
                 <nav class="hidden md:flex items-center gap-8">
                     <a href="#trakr-one" class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors">Trakr One</a>
-                    <a href="#temas" class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors">Temas</a>
                     <a href="#app" class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors">App</a>
                     <a href="#diseno" class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors">Diseño</a>
                 </nav>
@@ -200,7 +199,6 @@
         <div id="mobile-menu" class="hidden md:hidden bg-[#0a0a0b]/95 backdrop-blur-xl border-b border-trakr-line">
             <div class="px-4 py-5 space-y-3">
                 <a href="#trakr-one" class="mobile-link block py-2 font-display text-sm uppercase tracking-[0.18em] text-zinc-300 hover:text-white">Trakr One</a>
-                <a href="#temas" class="mobile-link block py-2 font-display text-sm uppercase tracking-[0.18em] text-zinc-300 hover:text-white">Temas</a>
                 <a href="#app" class="mobile-link block py-2 font-display text-sm uppercase tracking-[0.18em] text-zinc-300 hover:text-white">App</a>
                 <a href="#diseno" class="mobile-link block py-2 font-display text-sm uppercase tracking-[0.18em] text-zinc-300 hover:text-white">Diseño</a>
                 <button onclick="openPresaveModal()" class="w-full mt-2 bg-[#EF2B2D] text-white font-display font-bold text-xs uppercase tracking-[0.18em] py-3.5 chamfer">
@@ -426,22 +424,6 @@
                     </ul>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <!-- ============ TEMAS ============ -->
-    <section id="temas" class="py-24 bg-black border-b border-trakr-line hud-grid">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
-                <div>
-                    <p class="eyebrow mb-3">PERSONALIZA TU TABLERO</p>
-                    <h2 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl uppercase tracking-[0.04em] text-white">6 Temas Oficiales</h2>
-                </div>
-                <p class="text-zinc-400 max-w-md text-sm sm:text-base">
-                    Seis paletas de alto contraste para adaptar tu Trakr One a tu moto. <a href="#trakr-one" class="text-white underline decoration-[#EF2B2D] underline-offset-4">Probar en el simulador</a>
-                </p>
-            </div>
-            <div id="theme-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
         </div>
     </section>
 
@@ -865,7 +847,6 @@
         ];
         const swatchRow = document.getElementById('hero-theme-swatches');
         const activeThemeName = document.getElementById('active-theme-name');
-        const grid = document.getElementById('theme-grid');
         THEMES.forEach((t, i) => {
             const s = document.createElement('button');
             s.type = 'button';
@@ -876,21 +857,6 @@
             s.innerHTML = `<span class="w-4 h-4 rounded-full block" style="background:${t.hex};box-shadow:0 0 8px ${t.hex}99"></span>`;
             s.addEventListener('click', () => setTheme(i));
             swatchRow.appendChild(s);
-
-            const card = document.createElement('article');
-            card.className = 'tactical-card p-6 chamfer flex items-center justify-between gap-3';
-            card.innerHTML = `
-                <div class="flex items-center gap-4 min-w-0">
-                    <span class="w-11 h-11 shrink-0 rounded-full border-2 border-zinc-700 bg-black flex items-center justify-center">
-                        <span class="w-5 h-5 rounded-full" style="background:${t.hex};box-shadow:0 0 12px ${t.hex}"></span>
-                    </span>
-                    <div class="min-w-0">
-                        <h3 class="font-display font-bold text-base uppercase tracking-[0.08em] text-white">${t.name}</h3>
-                        <p class="text-[13px] text-zinc-500 truncate">${t.desc}</p>
-                    </div>
-                </div>
-                ${t.badge ? `<span class="shrink-0 font-display text-[9px] font-bold uppercase tracking-[0.16em] px-2.5 py-1" style="color:${t.badge[1]};background:${t.badge[1]}22;border:1px solid ${t.badge[1]}55">${t.badge[0]}</span>` : ''}`;
-            grid.appendChild(card);
         });
         function setTheme(i) {
             const t = THEMES[i];
